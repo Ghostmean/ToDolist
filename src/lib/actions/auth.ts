@@ -29,6 +29,9 @@ export async function signIn(
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
 
   if (error) {
+    if (error.code === "email_not_confirmed") {
+      return { error: "Сначала подтвердите email (письмо может прийти позже)" };
+    }
     return { error: "Неверный email или пароль" };
   }
 
@@ -58,6 +61,18 @@ export async function signUp(
   });
 
   if (error) {
+    if (
+      error.code === "over_email_send_rate_limit" ||
+      error.message.toLowerCase().includes("rate limit")
+    ) {
+      return {
+        error:
+          "Превышен лимит отправки писем Supabase. Отключите подтверждение email в Authentication → Providers → Email или повторите через час.",
+      };
+    }
+    if (error.code === "user_already_exists") {
+      return { error: "Пользователь с таким email уже зарегистрирован" };
+    }
     return { error: error.message };
   }
 
