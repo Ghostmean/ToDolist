@@ -157,6 +157,7 @@ create table public.tasks (
   priority text not null default 'medium' check (priority in ('low', 'medium', 'high')),
   due_date date,
   recurrence text not null default 'none' check (recurrence in ('none', 'daily', 'weekly', 'monthly')),
+  type text not null default 'task' check (type in ('debt', 'income', 'task', 'meeting')),
   completed_at timestamptz,
   sort_order integer not null default 0,
   created_at timestamptz not null default now(),

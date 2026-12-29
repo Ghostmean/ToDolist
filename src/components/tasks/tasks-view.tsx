@@ -3,6 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
+  Calendar,
   CalendarClock,
   Check,
   ChevronDown,
@@ -30,6 +31,7 @@ import type {
   Task,
   TaskPriority,
   TaskStatus,
+  TaskType,
 } from "@/lib/domain";
 import { EmptyState } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
@@ -82,6 +84,18 @@ const recurrenceLabels: Record<Recurrence, string> = {
   weekly: "Еженедельно",
   monthly: "Ежемесячно",
 };
+const taskTypeLabels: Record<TaskType, string> = {
+  debt: "Долг/Плата",
+  income: "Получение денег",
+  task: "Простая задача",
+  meeting: "Встреча",
+};
+const taskTypeColors: Record<TaskType, string> = {
+  debt: "rose-600",
+  income: "emerald-600",
+  task: "amber-600",
+  meeting: "sky-600",
+};
 
 export function TasksView({
   tasks,
@@ -92,6 +106,7 @@ export function TasksView({
 }) {
   const [statusFilter, setStatusFilter] = useState<string>(ALL);
   const [priorityFilter, setPriorityFilter] = useState<string>(ALL);
+  const [viewMode, setViewMode] = useState<"day" | "week" | "month">("week");
   const [query, setQuery] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Task | null>(null);
@@ -118,8 +133,7 @@ export function TasksView({
     return tasks
       .filter((task) => {
         if (statusFilter !== ALL && task.status !== statusFilter) return false;
-        if (priorityFilter !== ALL && task.priority !== priorityFilter)
-          return false;
+        if (priorityFilter !== ALL && task.priority !== priorityFilter) return false;
         if (search && !`${task.title} ${task.description}`.toLowerCase().includes(search))
           return false;
         return true;
@@ -194,6 +208,32 @@ export function TasksView({
             </TabsTrigger>
           </TabsList>
         </Tabs>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => setViewMode("day")}
+            className={viewMode === "day" ? "text-primary" : ""}
+          >
+            <Calendar className="size-4" />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => setViewMode("week")}
+            className={viewMode === "week" ? "text-primary" : ""}
+          >
+            <Calendar className="size-4" />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => setViewMode("month")}
+            className={viewMode === "month" ? "text-primary" : ""}
+          >
+            <Calendar className="size-4" />
+          </Button>
+        </div>
         <Button
           onClick={() => {
             setEditing(null);
@@ -241,129 +281,140 @@ export function TasksView({
             const doneSubtasks = taskSubtasks.filter((s) => s.is_done).length;
             const overdue = task.status !== "done" && !!task.due_date && task.due_date < today;
             const isExpanded = expanded === task.id;
+            const taskType = task.type as TaskType;
+            const typeLabel = taskTypeLabels[taskType];
+            const typeColor = taskTypeColors[taskType];
 
             return (
-              <div
-                key={task.id}
-                className="rounded-xl border bg-card p-4 transition-colors"
-              >
-                <div className="flex items-start gap-3">
-                  <Checkbox
-                    checked={task.status === "done"}
-                    onCheckedChange={(checked) =>
-                      handleStatus(task, checked ? "done" : "todo")
-                    }
-                    disabled={isPending}
-                    className="mt-0.5"
-                    aria-label="Отметить выполненной"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p
-                        className={`font-medium ${
-                          task.status === "done"
-                            ? "text-muted-foreground line-through"
-                            : ""
-                        }`}
-                      >
-                        {task.title}
-                      </p>
-                      {task.priority === "high" && (
-                        <Badge variant="destructive">Высокий</Badge>
-                      )}
-                      {task.priority === "low" && (
-                        <Badge variant="secondary">Низкий</Badge>
-                      )}
-                    </div>
-                    {task.description && (
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        {task.description}
-                      </p>
-                    )}
-                    <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                      {task.due_date && (
-                        <span
-                          className={`flex items-center gap-1 ${
-                            overdue ? "text-rose-600 dark:text-rose-400" : ""
+                <div
+                  key={task.id}
+                  className="rounded-xl border bg-card p-4 transition-colors"
+                >
+                  <div className="flex items-start gap-3">
+                    <Checkbox
+                      checked={task.status === "done"}
+                      onCheckedChange={(checked) =>
+                        handleStatus(task, checked ? "done" : "todo")
+                      }
+                      disabled={isPending}
+                      className="mt-0.5"
+                      aria-label="Отметить выполненной"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p
+                          className={`font-medium ${
+                            task.status === "done"
+                              ? "text-muted-foreground line-through"
+                              : ""
                           }`}
                         >
-                          <CalendarClock className="size-3.5" />
-                          {formatDate(task.due_date, "d MMM yyyy")}
-                          {overdue && " · просрочено"}
-                        </span>
+                          {task.title}
+                        </p>
+                        {typeLabel && (
+                          <Badge
+                            variant="outline"
+                            className={typeColor}
+                          >
+                            {typeLabel}
+                          </Badge>
+                        )}
+                        {task.priority === "high" && (
+                          <Badge variant="destructive">Высокий</Badge>
+                        )}
+                        {task.priority === "low" && (
+                          <Badge variant="secondary">Низкий</Badge>
+                        )}
+                      </div>
+                      {task.description && (
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          {task.description}
+                        </p>
                       )}
-                      {task.recurrence !== "none" && (
-                        <span className="flex items-center gap-1">
-                          <Repeat className="size-3.5" />
-                          {recurrenceLabels[task.recurrence]}
-                        </span>
-                      )}
-                      {taskSubtasks.length > 0 && (
-                        <span>
-                          Подзадачи: {doneSubtasks}/{taskSubtasks.length}
-                        </span>
-                      )}
+                      <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                        {task.due_date && (
+                          <span
+                            className={`flex items-center gap-1 ${
+                              overdue ? "text-rose-600 dark:text-rose-400" : ""
+                            }`}
+                          >
+                            <CalendarClock className="size-3.5" />
+                            {formatDate(task.due_date, "d MMM yyyy")}
+                            {overdue && " · просрочено"}
+                          </span>
+                        )}
+                        {task.recurrence !== "none" && (
+                          <span className="flex items-center gap-1">
+                            <Repeat className="size-3.5" />
+                            {recurrenceLabels[task.recurrence]}
+                          </span>
+                        )}
+                        {taskSubtasks.length > 0 && (
+                          <span>
+                            Подзадачи: {doneSubtasks}/{taskSubtasks.length}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <Select
+                        value={task.status}
+                        onValueChange={(value) =>
+                          handleStatus(task, value as TaskStatus)
+                        }
+                      >
+                        <SelectTrigger className="h-8 w-36 text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {(Object.keys(statusLabels) as TaskStatus[]).map(
+                            (status) => (
+                              <SelectItem key={status} value={status}>
+                                {statusLabels[status]}
+                              </SelectItem>
+                            ),
+                          )}
+                        </SelectContent>
+                      </Select>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-8"
+                        onClick={() => {
+                          setExpanded(isExpanded ? null : task.id);
+                          setSubtaskTitle("");
+                        }}
+                        aria-label="Подзадачи"
+                      >
+                        {isExpanded ? (
+                          <ChevronUp className="size-4" />
+                        ) : (
+                          <ChevronDown className="size-4" />
+                        )}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-8"
+                        onClick={() => {
+                          setEditing(task);
+                          setDialogOpen(true);
+                        }}
+                        aria-label="Редактировать"
+                      >
+                        <Pencil className="size-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-8 text-destructive hover:text-destructive"
+                        onClick={() => setDeletingTask(task)}
+                        aria-label="Удалить"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </Button>
                     </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    <Select
-                      value={task.status}
-                      onValueChange={(value) =>
-                        handleStatus(task, value as TaskStatus)
-                      }
-                    >
-                      <SelectTrigger className="h-8 w-36 text-xs">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {(Object.keys(statusLabels) as TaskStatus[]).map(
-                          (status) => (
-                            <SelectItem key={status} value={status}>
-                              {statusLabels[status]}
-                            </SelectItem>
-                          ),
-                        )}
-                      </SelectContent>
-                    </Select>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-8"
-                      onClick={() => {
-                        setExpanded(isExpanded ? null : task.id);
-                        setSubtaskTitle("");
-                      }}
-                      aria-label="Подзадачи"
-                    >
-                      {isExpanded ? (
-                        <ChevronUp className="size-4" />
-                      ) : (
-                        <ChevronDown className="size-4" />
-                      )}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-8"
-                      onClick={() => {
-                        setEditing(task);
-                        setDialogOpen(true);
-                      }}
-                      aria-label="Редактировать"
-                    >
-                      <Pencil className="size-3.5" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-8 text-destructive hover:text-destructive"
-                      onClick={() => setDeletingTask(task)}
-                      aria-label="Удалить"
-                    >
-                      <Trash2 className="size-3.5" />
-                    </Button>
-                  </div>
-                </div>
 
                 {isExpanded && (
                   <div className="mt-4 space-y-2 border-t pt-3 pl-7">
@@ -530,6 +581,7 @@ function TaskForm({
   const [priority, setPriority] = useState<TaskPriority>(
     task?.priority ?? "medium",
   );
+  const [type, setType] = useState<TaskType>(task?.type ?? "task");
   const [dueDate, setDueDate] = useState(task?.due_date ?? "");
   const [recurrence, setRecurrence] = useState<Recurrence>(
     task?.recurrence ?? "none",
@@ -546,6 +598,7 @@ function TaskForm({
       priority,
       due_date: dueDate || null,
       recurrence,
+      type,
     };
 
     startTransition(async () => {
@@ -611,6 +664,26 @@ function TaskForm({
               </Select>
             </div>
             <div className="space-y-2">
+              <Label>Тип</Label>
+              <Select
+                value={type}
+                onValueChange={(v) => setType(v as TaskType)}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {(Object.keys(taskTypeLabels) as TaskType[]).map((t) => (
+                    <SelectItem key={t} value={t}>
+                      {taskTypeLabels[t]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
               <Label>Повторение</Label>
               <Select
                 value={recurrence}
@@ -627,6 +700,15 @@ function TaskForm({
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Срок</Label>
+              <Input
+                id="task-due"
+                type="date"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+              />
             </div>
           </div>
           <div className="space-y-2">

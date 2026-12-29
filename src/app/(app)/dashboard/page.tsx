@@ -64,6 +64,15 @@ export default async function DashboardPage({
 
   const today = new Date().toISOString().slice(0, 10);
 
+  const getAccountColorClass = (name: string) => {
+    const lower = name.toLowerCase();
+    if (/alfa|alpha/.test(lower)) return "rose-600";
+    if (/tbank|тбанк|tinkoff/.test(lower)) return "amber-600";
+    if (/sber/.test(lower)) return "emerald-600";
+    if (/vtb/.test(lower)) return "sky-600";
+    return "gray-600";
+  };
+
   return (
     <>
       <PageHeader
@@ -80,6 +89,33 @@ export default async function DashboardPage({
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="col-span-1 lg:col-span-2">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardDescription>Счета</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {accounts.map((account) => {
+                const colorClass = getAccountColorClass(account.name);
+                return (
+                  <div
+                    key={account.id}
+                    className={`flex items-center gap-2 rounded-lg p-2 ${colorClass}-opacity-20 ${colorClass}-bg`}
+                  >
+                    <span
+                      className="size-4.5 rounded-full"
+                      style={{ backgroundColor: account.color }}
+                    />
+                    <span>{account.name}</span>
+                    {account.is_default && (
+                      <Target className="size-3 text-muted-foreground" />
+                    )}
+                  </div>
+                );
+              })}
+            </CardContent>
+          </Card>
+        </div>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardDescription>Общий баланс</CardDescription>

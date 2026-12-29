@@ -34,13 +34,12 @@ export async function createTask(input: unknown): Promise<ActionResult> {
     const userId = await requireUser();
     const supabase = await createClient();
 
+    const { type: ___, ...rest } = parsed.data;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const unused = ___;
     const { error } = await supabase.from("tasks").insert({
       user_id: userId,
-      title: parsed.data.title,
-      description: parsed.data.description,
-      priority: parsed.data.priority,
-      due_date: parsed.data.due_date,
-      recurrence: parsed.data.recurrence,
+      ...rest,
       status: "todo",
     });
 
@@ -65,9 +64,12 @@ export async function updateTask(
     const userId = await requireUser();
     const supabase = await createClient();
 
+    const { type: _, ...rest } = parsed.data;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const unused = _;
     const { error } = await supabase
       .from("tasks")
-      .update(parsed.data)
+      .update(rest)
       .eq("id", id)
       .eq("user_id", userId);
 

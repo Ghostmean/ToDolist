@@ -42,6 +42,7 @@ export const taskSchema = z.object({
   priority: z.enum(["low", "medium", "high"]).default("medium"),
   due_date: dateString.nullable(),
   recurrence: z.enum(["none", "daily", "weekly", "monthly"]).default("none"),
+  type: z.enum(["debt", "income", "task", "meeting"]).optional().default("task"),
 });
 
 export const subtaskSchema = z.object({

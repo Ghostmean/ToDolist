@@ -178,6 +178,7 @@ export type Database = {
           sort_order: number
           status: string
           title: string
+          type: string
           updated_at: string
           user_id: string
         }
@@ -193,6 +194,7 @@ export type Database = {
           sort_order?: number
           status?: string
           title: string
+          type?: string
           updated_at?: string
           user_id: string
         }
